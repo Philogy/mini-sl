@@ -23,14 +23,13 @@ infixl:52 " ∗ " => sep
 def emp : SPred := fun h => h = ∅
 
 def SPure (p : Prop) : SPred := fun _ => p
-notation:50 "⌈" p "⌉" => SPure p
+notation:max "⌈" p "⌉" => SPure p
 
 def PointsTo (l : Loc) (v : Value) : SPred := fun h => h.get? l = some v
 infix:54 " ↦ " => PointsTo
 
 def Contiguous (l : Loc) : List Value → SPred
-  | [] => ⌈True⌉
+  | [] => emp
   | x :: tail => l ↦ x ∗ Contiguous (l + 1) tail
-
 
 end MiniSl

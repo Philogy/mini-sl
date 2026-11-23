@@ -76,12 +76,10 @@ def load (l : Loc) : Prog Value := fun h =>
   | some v => .silent v h
   | none => .fault
 
-def store (l : Loc) (v : Value) : Prog Unit :=
-  fun h =>
-    if (h.get? l).isSome then
-      .silent () (h.set l v)
-    else
-      .fault
+def store (l : Loc) (v : Value) : Prog Unit := fun h =>
+  match h.get? l with
+  | some _ => .silent () (h.set l v)
+  | none => .fault
 
 end Prog
 

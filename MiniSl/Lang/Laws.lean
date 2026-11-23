@@ -36,4 +36,23 @@ theorem always_exists_valid_alloc : ∀ h ls size, h.Finite ls → Nonempty (All
 @[simp] theorem union_emp : ∀ h : Heap, h ∪ ∅ = h :=
   Proofs.union_emp
 
+@[simp] theorem get?_of_left_is_get?_of_union : ∀ {h₁ h₂ : Heap} {l v}, h₁.get? l = some v → (h₁ ∪ h₂).get? l = some v := by
+  simp_all [Union.union, Heap.get?, union]
+
+theorem set_set_disjoint_is_disjoint : ∀ {h₁ h₂ : Heap} {l v v'}, h₁.get? l = some v → h₁.Disjoint h₂ → (h₁.set l v').Disjoint h₂ := by
+  intro m₁ m₂ l v v' hm₁_set hdisj
+  unfold set Disjoint get?
+  intro l'
+  cases hdisj l' with
+  | inl h_nin₁ =>
+    refine .inl ?_
+    simp
+    split
+    . rename_i hl'
+      rw [← hl'] at h_nin₁
+      rw [h_nin₁] at hm₁_set
+      simp [*] at hm₁_set
+    . exact h_nin₁
+  | inr h_nin₂ => exact .inr h_nin₂
+
 end MiniSl.Heap
