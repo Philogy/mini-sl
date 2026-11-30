@@ -32,6 +32,10 @@ theorem Triple.mono_post {P} {Q Q' : α → SPred} {e : Prog α} : ⦃ P ⦄ e �
   have ⟨m', ⟨hdecomp, hpost⟩ ⟩ := hpost_of_run hrun
   exact ⟨m', ⟨hdecomp, hent x m' hpost⟩⟩
 
+theorem Triple.mono_pre {P P'} {Q : α → SPred} {e : Prog α} : ⦃ P ⦄ e ⦃ Q ⦄ → (P' ⊢ P) → ⦃ P' ⦄ e ⦃ Q ⦄ := by
+  intro hspec hent m mf hpre hdisj
+  exact hspec m mf (hent m hpre) hdisj
+
 theorem Triple.sep_sPure_is_pure_assume {P Q p} {e : Prog α} : (⦃ P ∗ ⌈p⌉ ⦄ e ⦃ Q ⦄) = (p → ⦃ P ⦄ e ⦃ Q ⦄) := by
   apply propext
   constructor
@@ -105,14 +109,15 @@ theorem emp_sep : ∀ P, emp ∗ P = P := by
   rw [sep_comm _ _]
   exact sep_emp P
 
-theorem pure_spec : ∀ x : α, ⦃ emp ⦄ pure x ⦃ fun _ => emp ⦄ := by
+theorem pure_spec : ∀ x : α, ⦃ emp ⦄ pure x ⦃ fun x' => ⌈x = x'⌉  ⦄ := by
   intro x h hf hemp _
   simp_all
   constructor
   . simp_all [pure, Prog.run, Res.NoFault]
   . intro x' hg' hrun
-    refine ⟨∅, ⟨⟨Heap.disjoint_symm <| Heap.emp_disjoint _, ?_⟩, rfl⟩⟩
-    simp_all [pure, Prog.run, emp, Membership.mem, Res.HasOutcome]
+    simp_all [pure, Prog.run, emp, Membership.mem, Res.HasOutcome, Heap.Decomposes]
+    refine ⟨∅, ?_⟩
+    simp [sPure_empty]
 
 theorem pointsTo_is_set : ∀ {h l x}, (l ↦ x) h → h.get? l = some x := by
   intro m l x h
@@ -221,5 +226,12 @@ theorem spec_comp :
     have ⟨m₁, ⟨⟨hm₁_disj, hmidg_decomp⟩, hmid⟩⟩ := hout₁ hrun₁
     have ⟨_, hout₂⟩ := hmidg_decomp ▸ hspec₂ x m₁ mf hmid hm₁_disj
     exact hout₂ hrun₂
+
+theorem Triple.pure_of_entails {P : SPred} {Q : α → SPred} {x : α} :
+  (P ⊢ Q x) → ⦃ P ⦄ pure x ⦃ Q ⦄ := by
+  intro hent h hf hp hdisj
+  refine ⟨trivial, ?_⟩
+  rintro x' hg' ⟨rfl, rfl⟩
+  exact ⟨h, ⟨hdisj, rfl⟩, hent h hp⟩
 
 end MiniSl.Logic.Proofs

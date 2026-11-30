@@ -84,4 +84,13 @@ theorem union_emp : ∀ h : Heap, h ∪ ∅ = h := by
   intro h
   rw [disjoint_union_comm (emp_disjoint h), emp_union]
 
+theorem delete_union_set : ∀ (h : Heap) l x, h.delete l ∪ (∅ : Heap).set l x = h.set l x := by
+  intro h l x
+  ext1 l'
+  by_cases hl : l = l' <;> simp [hl]
+
+theorem delete_disjoint_set : ∀ (h : Heap) l x, (h.delete l).Disjoint ((∅ : Heap).set l x) := by
+  intro h l x l'
+  by_cases hl : l = l' <;> simp [hl]
+
 end MiniSl.Heap.Proofs

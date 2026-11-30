@@ -55,6 +55,12 @@ theorem set_set_disjoint_is_disjoint : ∀ {h₁ h₂ : Heap} {l x x'}, h₁.get
     . exact h_nin₁
   | inr h_nin₂ => exact .inr h_nin₂
 
+theorem delete_union_set : ∀ (h : Heap) l x, h.delete l ∪ (∅ : Heap).set l x = h.set l x :=
+  Proofs.delete_union_set
+
+theorem delete_disjoint_set : ∀ (h : Heap) l x, (h.delete l).Disjoint ((∅ : Heap).set l x) :=
+  Proofs.delete_disjoint_set
+
 @[simp] theorem emp_eq_empty : Heap.empty = ∅ := by rfl
 
 end MiniSl.Heap

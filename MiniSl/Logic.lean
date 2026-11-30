@@ -10,6 +10,7 @@ namespace MiniSl
 /-- Separation Logic Heap Predicate -/
 def SPred := Heap → Prop
 
+
 /-- Separation Logic Triple -/
 def Triple (P : SPred) (e : Prog α) (Q : α → SPred) : Prop :=
   ∀ h hf, P h → h.Disjoint hf →
@@ -23,16 +24,24 @@ infixl:50 " ⊢ " => Entails
 def sep (P₁ P₂ : SPred) : SPred := fun h => ∃ h₁ h₂, h.Decomposes h₁ h₂ ∧ P₁ h₁ ∧ P₂ h₂
 infixl:52 " ∗ " => sep
 
+def sAll (Φ : α → SPred) : SPred := fun h => ∀ x, Φ x h
+
+def magicWand (P Q : SPred) : SPred := fun h' => ∀ h, P h → Q (h' ∪ h)
+infixl:54 " -* " => magicWand
+
 def emp : SPred := fun h => h = ∅
 
 def sPure (p : Prop) : SPred := fun h => h = ∅ ∧ p
 notation:max "⌈" p "⌉" => sPure p
 
-def pointsTo (l : Loc) (x : Value) : SPred := fun h => h = Heap.empty.set l x
+def pointsTo (l : Loc) (x : Value) : SPred := fun h => h = (∅ : Heap).set l x
 infix:54 " ↦ " => pointsTo
 
 def contiguous (l : Loc) : List Value → SPred
   | [] => emp
   | x :: tail => l ↦ x ∗ contiguous (l + 1) tail
+
+def mut_borrowed (l : Loc) (xs : List Value) (i : Nat) (_hi : i < xs.length) : SPred :=
+  sAll (fun y => (l + i ↦ y) -* contiguous l (xs.set i y))
 
 end MiniSl
