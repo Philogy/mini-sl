@@ -11,25 +11,28 @@ namespace MiniSl
 def SPred := Heap → Prop
 
 /-- Separation Logic Triple -/
-def triple (P : SPred) (f : Prog α) (Q : α → SPred) : Prop :=
+def Triple (P : SPred) (e : Prog α) (Q : α → SPred) : Prop :=
   ∀ h hf, P h → h.Disjoint hf →
-    let run := f.run (h ∪ hf)
-    run.NoFault ∧ ∀ x hg', (x, hg') ∈ run → ∃ h', h'.Disjoint hf ∧ hg' = h' ∪ hf ∧ Q x h'
-notation:50 "⦃ " P " ⦄ " e " ⦃ " Q " ⦄" => triple P e Q
+    let run := e.run (h ∪ hf)
+    run.NoFault ∧ ∀ {x hg'}, (x, hg') ∈ run → ∃ h', hg'.Decomposes h' hf ∧ Q x h'
+notation:48 "⦃ " P " ⦄ " e " ⦃ " Q " ⦄" => Triple P e Q
 
-def sep (P₁ P₂ : SPred) : SPred := fun h => ∃ h₁ h₂, h₁.Disjoint h₂ ∧ h₁ ∪ h₂ = h ∧ P₁ h₁ ∧ P₂ h₂
+def Entails (P₁ P₂ : SPred) : Prop := ∀ h, P₁ h → P₂ h
+infixl:50 " ⊢ " => Entails
+
+def sep (P₁ P₂ : SPred) : SPred := fun h => ∃ h₁ h₂, h.Decomposes h₁ h₂ ∧ P₁ h₁ ∧ P₂ h₂
 infixl:52 " ∗ " => sep
 
 def emp : SPred := fun h => h = ∅
 
-def SPure (p : Prop) : SPred := fun _ => p
-notation:max "⌈" p "⌉" => SPure p
+def sPure (p : Prop) : SPred := fun h => h = ∅ ∧ p
+notation:max "⌈" p "⌉" => sPure p
 
-def PointsTo (l : Loc) (v : Value) : SPred := fun h => h.get? l = some v
-infix:54 " ↦ " => PointsTo
+def pointsTo (l : Loc) (x : Value) : SPred := fun h => h = Heap.empty.set l x
+infix:54 " ↦ " => pointsTo
 
-def Contiguous (l : Loc) : List Value → SPred
+def contiguous (l : Loc) : List Value → SPred
   | [] => emp
-  | x :: tail => l ↦ x ∗ Contiguous (l + 1) tail
+  | x :: tail => l ↦ x ∗ contiguous (l + 1) tail
 
 end MiniSl

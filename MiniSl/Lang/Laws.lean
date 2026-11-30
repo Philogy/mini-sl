@@ -5,10 +5,10 @@ namespace MiniSl.Heap
 theorem union_maintains_h₁ : ∀ (h₁ h₂ : Heap) l x, h₁.get? l = some x → (h₁ ∪ h₂).get? l = some x :=
   Proofs.union_maintains_h₁
 
-theorem set_get_is_value : ∀ (h : Heap) l v, (h.set l v).get? l = some v :=
+theorem set_get_is_value : ∀ (h : Heap) l x, (h.set l x).get? l = some x :=
   Proofs.set_get_is_value
 
-theorem set_preserves_unset : ∀ (h : Heap) l l' v, l ≠ l' → (h.set l v).get? l' = h.get? l' :=
+theorem set_preserves_unset : ∀ (h : Heap) l l' x, l ≠ l' → (h.set l x).get? l' = h.get? l' :=
   Proofs.set_preserves_unset
 
 theorem union_assoc : ∀ h₁ h₂ h₃ : Heap, (h₁ ∪ h₂) ∪ h₃ = h₁ ∪ (h₂ ∪ h₃) :=
@@ -18,7 +18,7 @@ theorem disjoint_both_is_disjoint_union
   : ∀ {h₁ h₂ h' : Heap}, h'.Disjoint h₁ ∧ h'.Disjoint h₂ ↔ h'.Disjoint (h₁ ∪ h₂) :=
   Proofs.disjoint_both_is_disjoint_union
 
-theorem always_exists_valid_alloc : ∀ h ls size, h.Finite ls → Nonempty (Alloc h size) :=
+theorem always_exists_valid_alloc : ∀ h size, Nonempty (Alloc h size) :=
   Proofs.always_exists_valid_alloc
 
 @[simp] theorem emp_disjoint : ∀ h, Disjoint h ∅ :=
@@ -36,11 +36,11 @@ theorem always_exists_valid_alloc : ∀ h ls size, h.Finite ls → Nonempty (All
 @[simp] theorem union_emp : ∀ h : Heap, h ∪ ∅ = h :=
   Proofs.union_emp
 
-@[simp] theorem get?_of_left_is_get?_of_union : ∀ {h₁ h₂ : Heap} {l v}, h₁.get? l = some v → (h₁ ∪ h₂).get? l = some v := by
+@[simp] theorem get?_of_left_is_get?_of_union : ∀ {h₁ h₂ : Heap} {l x}, h₁.get? l = some x → (h₁ ∪ h₂).get? l = some x := by
   simp_all [Union.union, Heap.get?, union]
 
-theorem set_set_disjoint_is_disjoint : ∀ {h₁ h₂ : Heap} {l v v'}, h₁.get? l = some v → h₁.Disjoint h₂ → (h₁.set l v').Disjoint h₂ := by
-  intro m₁ m₂ l v v' hm₁_set hdisj
+theorem set_set_disjoint_is_disjoint : ∀ {h₁ h₂ : Heap} {l x x'}, h₁.get? l = some x → h₁.Disjoint h₂ → (h₁.set l x').Disjoint h₂ := by
+  intro m₁ m₂ l x x' hm₁_set hdisj
   unfold set Disjoint get?
   intro l'
   cases hdisj l' with
@@ -54,5 +54,7 @@ theorem set_set_disjoint_is_disjoint : ∀ {h₁ h₂ : Heap} {l v v'}, h₁.get
       simp [*] at hm₁_set
     . exact h_nin₁
   | inr h_nin₂ => exact .inr h_nin₂
+
+@[simp] theorem emp_eq_empty : Heap.empty = ∅ := by rfl
 
 end MiniSl.Heap

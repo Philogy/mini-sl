@@ -5,55 +5,43 @@ variable {α β : Type u}
 
 namespace MiniSl.Prog
 
-theorem outcome_of_silent : ∀ {v v' : α } {h h'}, (v, h) ∈ Res.silent v' h' → v = v' ∧ h = h' := by
-  simp [Membership.mem, Res.HasOutcome]
+@[simp] theorem outcome_of_silent : ∀ {x x' : α } {h h'}, ((x, h) ∈ Res.silent x' h') = (x = x' ∧ h =
+  h') := by
+  intro x x' m m'
+  apply propext
+  constructor <;> simp [Membership.mem, Res.HasOutcome]; grind; grind
 
 theorem outcome_of_bind_res :
-  ∀ (s₁ : Res α) (s₂ : α → Prog β) (x' : α) (x'' : β) (m m' m'' : Heap),
-    (x'', m'') ∈ (s₁ >>= s₂).run m → (x', m') ∈ s₁.run m → (x'', m'') ∈ (s₂ x').run m' := by
-  intro s₁ s₂ x' x'' m m' m'' h_fullrun h_steprun
+  ∀ (r : Res α) (e : α → Prog β) (x'' : β) (m'' : Heap),
+    (x'', m'') ∈ r.bind e → ∃ x' m', (x', m') ∈ r ∧ (x'', m'') ∈ (e x').run m' := by
+  intro r e x'' m'' h
+  induction r with
+  | fault => exact h.elim
+  | silent a h' => exact ⟨a, h', ⟨rfl, rfl⟩, h⟩
+  | alloc s h' k ih =>
+    have ⟨l, hl⟩ := h
+    have ⟨x', m', h₁, h₂⟩ := ih l hl
+    exact ⟨x', m', ⟨l, h₁⟩, h₂⟩
 
 theorem outcome_of_bind :
-  ∀ (s₁ : Prog α) (s₂ : α → Prog β) (x' : α) (x'' : β) (m m' m'' : Heap),
-    (x'', m'') ∈ (s₁ >>= s₂).run m → (x', m') ∈ s₁.run m → (x'', m'') ∈ (s₂ x').run m' := by
-  intro s₁ s₂ x' x'' m m' m'' h_fullrun h_steprun
-  simp [Membership.mem, Prog.run] at h_steprun
-  unfold Res.HasOutcome at h_steprun
-  cases hs₁run : s₁ m <;> simp [hs₁run] at h_steprun
-  . rename_i xa' ma'
-    simp [Bind.bind, Prog.bind, Prog.run, hs₁run, Res.bind] at h_fullrun
-    simp [Prog.run]
-    simp [← h_steprun.left, ← h_steprun.right]
-    trivial
-  . rename_i sa ma' k
-    simp [Bind.bind, Prog.bind, Prog.run, hs₁run, Res.bind, Membership.mem] at h_fullrun
-    unfold Res.HasOutcome at h_fullrun
-    have ⟨l, h_fullrun'⟩ := h_fullrun
-    unfold Res.HasOutcome  at h_fullrun'
-    simp [*] at h_fullrun'
-    sorry
+  ∀ {e₁ : Prog α} {e₂ : α → Prog β} {x' : β} {m₀ m' : Heap},
+    (x', m') ∈ (e₁ >>= e₂).run m₀ → ∃ x m₁, (x, m₁) ∈ e₁.run m₀ ∧ (x', m') ∈ (e₂ x).run m₁ := by
+  intro e₁ e₂ x' m₀ m' hfull
+  exact outcome_of_bind_res (e₁.run m₀) e₂ x' m' hfull
 
-
-
-    
-
-    
-
-
-
-    
-
-  -- | fault => simp [hs₁run] at h_steprun
-  -- | silent xa' ma' => {
-  --
-  --
-  -- }
-
-
-
-    
-    
-  
-
+theorem fault_of_bind : ∀ {e₁ : Prog α} {e₂ : α → Prog β} {m₀ : Heap},
+  (e₁.run m₀).NoFault → (∀ x m₁, (x, m₁) ∈ e₁.run m₀ → ((e₂ x).run m₁).NoFault) → ((e₁ >>= e₂).run m₀).NoFault := by
+  intro e₁ e₂ m₀ hnof₁ hrun₁
+  change ((e₁.run m₀).bind e₂).NoFault
+  generalize e₁.run m₀ = r at hnof₁ hrun₁ ⊢
+  induction r with
+  | fault => exact hnof₁.elim
+  | silent x m₁ => simp_all [run, Res.bind]
+  | alloc z m' k ih =>
+    intro l
+    refine ih l (hnof₁ l) ?_
+    intro x m₁
+    simp_all [Membership.mem, Res.HasOutcome]
+    exact hrun₁ x m₁ l.val l.property
 
 end MiniSl.Prog
