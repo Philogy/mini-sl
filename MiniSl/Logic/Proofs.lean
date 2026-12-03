@@ -234,4 +234,130 @@ theorem Triple.pure_of_entails {P : SPred} {Q : α → SPred} {x : α} :
   rintro x' hg' ⟨rfl, rfl⟩
   exact ⟨h, ⟨hdisj, rfl⟩, hent h hp⟩
 
+theorem entails_refl {P} : P ⊢ P := by grind [Entails]
+
+theorem entails_antisymm : ∀ {P₁ P₂}, P₁ ⊢ P₂ → P₂ ⊢ P₁ → P₁ = P₂ := by
+  intro P1 P2 h1 h2
+  apply funext
+  intro m
+  apply propext
+  exact ⟨h1 m, h2 m⟩
+
+theorem entails_compose {P R Q} : (P ⊢ R) → (R ⊢ Q) → (P ⊢ Q) := by
+  intro h₁ h₂ m hp
+  exact h₂ m <| h₁ m hp
+
+theorem entails_entails_sep {Q P P'} : P ⊢ P' → Q ∗ P ⊢ Q ∗ P' := by
+  intro hent m ⟨m₁, ⟨m₂, hsep⟩⟩
+  refine ⟨m₁, ⟨m₂, ?_⟩⟩
+  exact ⟨hsep.left, ⟨hsep.right.left, hent m₂ hsep.right.right⟩⟩
+
+theorem wand_sep_entails {P Q} : P -* Q ∗ P ⊢ Q := by
+  intro m ⟨m₁, ⟨m₂, ⟨hdecomp, ⟨hwand, hp⟩⟩⟩⟩
+  exact hdecomp.right ▸ hwand m₂ hp
+
+theorem sAll_entails_all {Φ : α → SPred} {x : α} : sAll Φ ⊢ Φ x := fun _ h => h x
+
+theorem frame_rule' : ∀ {e : Prog α} {P Q} P', ⦃ P ⦄ e ⦃ Q ⦄ → ⦃ P' ∗ P ⦄ e ⦃ fun x => P' ∗ Q x ⦄ := by
+  intro _ P Q P'
+  simp [sep_comm P' _]
+  exact frame_rule P'
+
+theorem contiguous.get?_eq {l xs m} (hm : contiguous l xs m) (i : Nat) (hi : i < xs.length) :
+    m.get? (l + i) = some xs[i] := by
+  induction xs generalizing l m i with
+  | nil => simp at hi
+  | cons x tail ih =>
+    rcases hm with ⟨m₁, m₂, ⟨_, rfl⟩, rfl, hrest⟩
+    cases i with
+    | zero => simp
+    | succ i =>
+      have := ih hrest i (by simp at hi; omega)
+      simp
+      grind
+
+theorem contiguous.set {l xs m} (hm : contiguous l xs m) (i : Nat) (y : Value) (hi : i < xs.length) :
+    contiguous l (xs.set i y) (m.set (l + i) y) := by
+  induction xs generalizing l m i with
+  | nil => simp at hi
+  | cons x tail ih =>
+    rcases hm with ⟨m₁, m₂, ⟨hd, rfl⟩, rfl, hrest⟩
+    cases i with
+    | zero =>
+      refine ⟨(∅ : Heap).set l y, m₂, ⟨fun j => ?_, Heap.ext fun j => ?_⟩, rfl, hrest⟩
+      · have := hd j; simp_all
+      · have := hd j; simp_all; grind
+    | succ i =>
+      have := ih hrest i (by simp at hi; omega)
+      refine ⟨(∅ : Heap).set l x, m₂.set (l + 1 + i) y, ⟨fun j => ?_, Heap.ext fun j => ?_⟩, rfl, this⟩
+      · have := hd j; simp_all; grind
+      · have := hd j; simp_all; grind
+
+theorem contiguous.borrow_single {l xs} (i : Nat) (hi : i < xs.length) :
+  contiguous l xs = mut_borrowed l xs i hi ∗ (l + i ↦ xs[i]) := by
+  apply funext
+  intro m
+  ext1
+  constructor
+  . intro h
+    simp [sep]
+    refine ⟨m.delete (l + i), ⟨(∅ : Heap).set (l + i) xs[i], ?_⟩⟩ 
+    and_intros
+    . exact Heap.delete_disjoint_set _ _ _
+    . rw [Heap.delete_union_set]
+      have hget := contiguous.get?_eq h i hi
+      ext1 l'
+      by_cases hl : l + i = l' <;> simp_all
+    . simp [mut_borrowed, sAll, magicWand]
+      rintro x m' rfl
+      rw [Heap.delete_union_set]
+      exact contiguous.set h i x hi
+    . rfl
+  . rintro ⟨m₁, m₂, ⟨_, rfl⟩, hborrow, hcell⟩
+    have hrestored := hborrow xs[i] m₂ hcell
+    rwa [List.set_getElem_self] at hrestored
+
+theorem List.loop_spec
+  {xs : List α}
+  {body : α → β → Prog (ForInStep β)}
+  {P : SPred} {Q : β → SPred}
+  {init : β}
+  (loopInv : Nat → SPred)
+  (hstart : P ⊢ loopInv 0)
+  (hbody : ∀ n σ, (h : n < xs.length) → ⦃ loopInv n ⦄ body xs[n] σ ⦃ fun s => ⌈∃ σ, s = .yield σ⌉ ∗ loopInv (n + 1) ⦄)
+  (hend : ∀ σ, loopInv xs.length ⊢ Q σ)
+  : ⦃ P ⦄ forIn xs init body ⦃ Q ⦄ := by
+  have : ∀ n σ, (h : n ≤ xs.length) →
+    ⦃ loopInv (xs.length - n) ⦄
+    forIn (xs.drop (xs.length - n)) σ body
+    ⦃ fun _ => loopInv xs.length ⦄ := by
+    intro n σ h
+    induction n generalizing σ with
+    | zero =>
+      simp
+      exact Triple.pure_of_entails entails_refl
+    | succ n' ih =>
+      have hk : xs.length - (n' + 1) + 1 = xs.length - n' := by omega
+      rw [List.drop_eq_getElem_cons (i := xs.length - (n' + 1)) (by omega), List.forIn_cons]
+      refine spec_comp (fun s => ⌈∃ σ, s = .yield σ⌉ ∗ loopInv (xs.length - (n' + 1) + 1)) ?_ ?_
+      . exact hbody (xs.length - (n' + 1)) σ (by omega)
+      . intro s
+        rw [sep_comm _ _, Triple.sep_sPure_is_pure_assume]
+        intro ⟨σ, hs_eq⟩ 
+        simp [hs_eq]
+        rw [hk]
+        exact ih σ (by omega)
+  refine Triple.mono_pre ?_ hstart
+  refine Triple.mono_post ?_ hend
+  have hfull_loop := this (xs.length) init (by simp)
+  simp [*] at hfull_loop
+  exact hfull_loop
+
+theorem mut_borrowed.unborrow {l y xs i hi} : mut_borrowed l xs i hi ∗ l + i ↦ y ⊢ contiguous l (xs.set i y) := by
+  unfold mut_borrowed
+  rw [sep_comm]
+  refine entails_compose (entails_entails_sep <| sAll_entails_all (x := y)) ?_
+  rw [sep_comm]
+  exact entails_compose wand_sep_entails entails_refl
+
 end MiniSl.Logic.Proofs

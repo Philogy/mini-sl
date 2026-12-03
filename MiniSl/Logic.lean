@@ -19,15 +19,15 @@ def Triple (P : SPred) (e : Prog α) (Q : α → SPred) : Prop :=
 notation:48 "⦃ " P " ⦄ " e " ⦃ " Q " ⦄" => Triple P e Q
 
 def Entails (P₁ P₂ : SPred) : Prop := ∀ h, P₁ h → P₂ h
-infixl:50 " ⊢ " => Entails
+infixl:52 " ⊢ " => Entails
 
 def sep (P₁ P₂ : SPred) : SPred := fun h => ∃ h₁ h₂, h.Decomposes h₁ h₂ ∧ P₁ h₁ ∧ P₂ h₂
-infixl:52 " ∗ " => sep
+infixl:54 " ∗ " => sep
 
 def sAll (Φ : α → SPred) : SPred := fun h => ∀ x, Φ x h
 
 def magicWand (P Q : SPred) : SPred := fun h' => ∀ h, P h → Q (h' ∪ h)
-infixl:54 " -* " => magicWand
+infixl:56 " -* " => magicWand
 
 def emp : SPred := fun h => h = ∅
 
@@ -35,7 +35,7 @@ def sPure (p : Prop) : SPred := fun h => h = ∅ ∧ p
 notation:max "⌈" p "⌉" => sPure p
 
 def pointsTo (l : Loc) (x : Value) : SPred := fun h => h = (∅ : Heap).set l x
-infix:54 " ↦ " => pointsTo
+infix:56 " ↦ " => pointsTo
 
 def contiguous (l : Loc) : List Value → SPred
   | [] => emp

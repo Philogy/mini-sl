@@ -101,6 +101,27 @@ instance : Monad Prog where
   pure a := fun h => .silent a h
   bind := Prog.bind
 
+instance : LawfulMonad Prog := LawfulMonad.mk'
+  (id_map := by
+    intro _ x
+    funext m
+    show (x m).bind (fun a h => .silent a h) = x m
+    generalize x m = r
+    induction r with
+    | fault => rfl
+    | silent a h => rfl
+    | alloc s h k ih => exact congrArg (Res.alloc s h) (funext ih))
+  (pure_bind := fun _ _ => rfl)
+  (bind_assoc := by
+    intro _ _ _ x f g
+    funext m
+    show ((x m).bind f).bind g = (x m).bind fun a h => (f a h).bind g
+    generalize x m = r
+    induction r with
+    | fault => rfl
+    | silent a h => rfl
+    | alloc s h k ih => exact congrArg (Res.alloc s h) (funext ih))
+
 def alloc (size : Size) : Prog Loc :=
   fun h => .alloc size h (fun l => .silent l (h.init l size))
 
